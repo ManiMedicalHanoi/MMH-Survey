@@ -11,3 +11,4 @@ Tạo 19/11/2026: gom các trang trước đây ở `Training-Hub/khao-sat/`, `T
 - `customer-survey/`: đổi file ⇒ tăng `KS_VER` + `?v=` trong `index.html` và `SHELL` của `sw.js`; đổi quy tắc lưu đệm ⇒ tăng `V` trong `sw.js`. Khoá công khai Web Push trong `app.js` (khoá riêng ở `mmh-backend ▸ tools/push/vapid.json`).
 - Skill tạo khảo sát / bài kiểm tra: `mmh-library ▸ skills/mmh-survey-quiz/` (`tools/survey.py` GIỐNG HỆT `scripts/survey.py`).
 - Thử: `python3 -m http.server` ở gốc kho, Playwright + `page.route(/script\.google\.com/)` (máy Claude không gọi được Apps Script); `s/?demo=dental|ophthalmic` xem giao diện không cần máy chủ.
+- `training-quiz/doi-tac/` dùng chung cho bài NỘI BỘ (23/11/2026): bài có sổ riêng (máy chủ trả `meta.g`, vd. `sales`) ⇒ nhãn "Nhóm / bộ phận", bảng xếp hạng `?v=top&g=sales`, lưu thông tin máy theo `mmh_pq_info_<g>`.

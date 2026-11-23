@@ -137,7 +137,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="hd"><img src="../../img/mani.png" alt="MANI"><div class="lb">MANI Medical Hanoi<br>Đào tạo đối tác</div></div>
+  <div class="hd"><img src="../../img/mani.png" alt="MANI"><div class="lb">MANI Medical Hanoi<br><span id="brand">Đào tạo đối tác</span></div></div>
 
   <!-- 1. Thông tin + luật chơi -->
   <section id="vIntro" class="hide">
@@ -153,14 +153,14 @@
     <div class="prz hide" id="prz"><img src="tui-coi.jpg" alt="Túi cói MANI"><span id="przT"></span></div>
     <label class="f" for="fName">Họ và tên <i>*</i></label>
     <input type="text" id="fName" autocomplete="name" maxlength="60">
-    <label class="f" for="fDealer">Tên đại lý / nhà phân phối <i>*</i></label>
+    <label class="f" for="fDealer"><span id="lDealer">Tên đại lý / nhà phân phối</span> <i>*</i></label>
     <input type="text" id="fDealer" autocomplete="organization" maxlength="80">
     <label class="f" for="fPhone">Số điện thoại <i>*</i></label>
     <input type="tel" id="fPhone" autocomplete="tel" inputmode="tel" maxlength="16" placeholder="0912 345 678">
     <label class="agree"><input type="checkbox" id="fAgree"><span>Tôi đồng ý cho Mani Medical Hanoi lưu thông tin trên để ghi nhận kết quả đào tạo và liên hệ khi cần.</span></label>
     <div class="err" id="e1"></div>
     <button class="btn w" id="bGo">Bắt đầu</button>
-    <p class="sub" style="text-align:center;margin-top:14px"><a href="?v=top" style="color:var(--navy);font-weight:600">Xem bảng xếp hạng chung</a></p>
+    <p class="sub" style="text-align:center;margin-top:14px"><a href="?v=top" id="aTop" style="color:var(--navy);font-weight:600">Xem bảng xếp hạng chung</a></p>
   </section>
 
   <!-- 2. Làm bài -->
@@ -188,11 +188,13 @@
 <script>
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbx8l7u4j2tFDpfsg8IFsEcuXNrTbrLVRA_SoZ2Iisqprfm1ipL4z2NfDudVKuI1paFQPg/exec';
-  var qs = new URLSearchParams(location.search), B = qs.get('b') || '', VIEW = qs.get('v') || '';
+  var qs = new URLSearchParams(location.search), B = qs.get('b') || '', VIEW = qs.get('v') || '', G = (qs.get('g') || '').replace(/[^a-z0-9-]/g, '');
+  /* v1.6 (23/11/2026): mỗi bài có sổ kết quả riêng (meta.g, vd. 'sales' = Sales team nội bộ) ⇒ nhãn ô thông tin, bảng xếp hạng chung (?v=top&g=…) theo sổ */
+  var TOPQ = function () { return '?v=top' + (G ? '&g=' + G : ''); };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var fmt = function (n) { return Number(n || 0).toLocaleString('vi-VN'); };
-  var KEY = 'mmh_pq_info';
+  var KEY = 'mmh_pq_info';  // + '_<g>' khi bài thuộc sổ riêng (không điền sẵn tên NPP cho bài nội bộ)
   var S = { meta: null, tk: '', q: null, n: 10, perQ: 20, score: 0, t0: 0, timer: 0, busy: false };
 
   function show(id) { ['vIntro', 'vPlay', 'vEnd', 'vBoard', 'vTop'].forEach(function (v) { $(v).classList.toggle('hide', v !== id); }); window.scrollTo(0, 0); }
@@ -214,6 +216,10 @@
     document.title = m.title + ' · Bài kiểm tra';
     $('ti').textContent = m.title; $('su').textContent = m.sub;
     $('rN').textContent = m.n; $('rT').textContent = m.perQ + ' giây'; $('rP').textContent = m.pass + '/' + m.n;
+    if (m.brand) $('brand').textContent = m.brand;
+    if (m.who) $('lDealer').textContent = m.who;
+    $('fDealer').placeholder = m.whoHint || '';
+    $('aTop').href = TOPQ();
     if (m.prize) { $('przT').innerHTML = 'Đúng từ <b>' + m.pass + '/' + m.n + ' câu</b> là đạt. <b>' + esc(m.prize) + '</b>.'; $('prz').classList.remove('hide'); }
     try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (o.name) $('fName').value = o.name; if (o.dealer) $('fDealer').value = o.dealer; if (o.phone) $('fPhone').value = o.phone; if (o.agree) $('fAgree').checked = true; } catch (x) {}
     show('vIntro');
@@ -221,7 +227,7 @@
   $('bGo').onclick = function () {
     var info = { name: $('fName').value.trim(), dealer: $('fDealer').value.trim(), phone: $('fPhone').value.trim(), agree: $('fAgree').checked };
     var d = info.phone.replace(/\D/g, ''); if (/^84\d{9}$/.test(d)) d = '0' + d.slice(2);
-    var err = info.name.length < 2 ? 'Vui lòng nhập họ và tên.' : info.dealer.length < 2 ? 'Vui lòng nhập tên đại lý / nhà phân phối.'
+    var err = info.name.length < 2 ? 'Vui lòng nhập họ và tên.' : info.dealer.length < 2 ? 'Vui lòng nhập ' + (S.meta.who || 'tên đại lý / nhà phân phối').toLowerCase() + '.'
       : !/^0\d{9}$/.test(d) ? 'Số điện thoại chưa đúng (10 số, bắt đầu bằng 0).' : !info.agree ? 'Vui lòng tick ô đồng ý.' : '';
     $('e1').textContent = err; if (err) return;
     try { localStorage.setItem(KEY, JSON.stringify(info)); } catch (x) {}
@@ -303,7 +309,7 @@
       + (f.best > f.score ? '<p class="sub">Điểm cao nhất của bạn: ' + fmt(f.best) + '. Bảng xếp hạng tính lượt điểm cao nhất.</p>' : '')
       + '<div class="cap">Bảng xếp hạng · top 10</div>' + lbRows(f.top, f.rank)
       + (S.meta.prize ? '<p class="sub" style="margin-top:10px">' + esc(S.meta.prize) + '. Kết quả chốt khi kết thúc buổi đào tạo.</p>' : '')
-      + '<div class="fbk"><label class="f" for="fFb">Góp ý thêm về sản phẩm MANI <span style="font-weight:400;color:var(--mut)">(không tính điểm)</span></label>'
+      + '<div class="fbk"><label class="f" for="fFb">' + esc(S.meta.fbAsk || 'Góp ý thêm về sản phẩm MANI') + ' <span style="font-weight:400;color:var(--mut)">(không tính điểm)</span></label>'
       + '<textarea id="fFb" maxlength="1500" placeholder="Ví dụ: sản phẩm bác sĩ đang hỏi, cỡ / mã cần thêm, nhận xét khi sử dụng…"></textarea>'
       + '<div class="err" id="eFb"></div><button class="btn sec" id="bFb">Gửi góp ý</button></div>'
       + '<div class="acts"><button class="btn" id="bAgain">Làm lượt mới</button><button class="btn sec" id="bBoard">Bảng xếp hạng chung</button></div>';
@@ -317,7 +323,7 @@
       }).catch(function () { $('bFb').disabled = false; $('bFb').textContent = 'Gửi góp ý'; $('eFb').textContent = 'Mất kết nối, vui lòng bấm lại.'; });
     };
     $('bAgain').onclick = function () { intro(); };
-    $('bBoard').onclick = function () { location.href = '?v=top'; };
+    $('bBoard').onclick = function () { location.href = TOPQ(); };
   }
 
   /* ---------- màn xếp hạng (TV, tự cập nhật 5 giây) ---------- */
@@ -353,16 +359,18 @@
   /* ---------- bảng xếp hạng chung: Phần 1 · Phần 2 · tổng điểm (tự cập nhật 10 giây) ---------- */
   function top() {
     document.body.classList.add('top');
-    document.title = 'Bảng xếp hạng · Bài kiểm tra đối tác';
+    var SUBT = G === 'sales' ? 'Bài kiểm tra Sales team · đào tạo sản phẩm MANI' : 'Bài kiểm tra đối tác · dụng cụ và vật liệu nha khoa MANI';
+    document.title = 'Bảng xếp hạng · ' + SUBT.split(' · ')[0];
+    if (G === 'sales') $('brand').textContent = 'Đào tạo nội bộ';
     var tab = 'all';
-    $('vTop').innerHTML = '<h1>Bảng xếp hạng</h1><p class="sub">Bài kiểm tra đối tác · dụng cụ và vật liệu nha khoa MANI</p>'
+    $('vTop').innerHTML = '<h1>Bảng xếp hạng</h1><p class="sub">' + esc(SUBT) + '</p>'
       + '<div class="tp-tabs" id="tpTabs"></div><div class="tp-grid" id="tpGrid"><p class="sub">Đang tải…</p></div>'
       + '<p class="tp-note" id="tpNote"></p><div class="url" id="tpU" style="color:var(--mut);font-size:12px;margin-top:6px"></div>';
     show('vTop');
     var rowsPart = function (p) {
       if (!p.top.length) return '<p class="sub">Chưa có ai làm bài.</p>';
       return '<table class="lb">' + p.top.map(function (t) {
-        var gift = t.rank <= (p.prizeN || 3) && t.right >= p.pass ? '<span class="gift">Túi cói MANI</span>' : '';
+        var gift = p.prize && t.rank <= (p.prizeN || 3) && t.right >= p.pass ? '<span class="gift">Túi cói MANI</span>' : '';
         return '<tr class="p' + t.rank + '"><td class="r"><span>' + t.rank + '</span></td><td>' + esc(t.name) + '<small>' + esc(t.dealer) + '</small>' + gift + '</td>'
           + '<td class="s">' + fmt(t.score) + '<small>' + t.right + '/' + t.n + ' câu</small></td></tr>';
       }).join('') + '</table>';
@@ -387,12 +395,12 @@
       }).join('');
       Array.prototype.forEach.call($('tpTabs').querySelectorAll('button'), function (b) { b.onclick = function () { tab = b.getAttribute('data-k'); paint(r); }; });
       var p0 = r.parts[0] || {};
-      $('tpNote').textContent = 'Mỗi người tính lượt điểm cao nhất của từng phần. Top ' + (p0.prizeN || 3) + ' mỗi phần (đúng từ ' + (p0.pass || 6) + '/' + (p0.n || 10) + ' câu) nhận túi cói MANI.';
+      $('tpNote').textContent = 'Mỗi người tính lượt điểm cao nhất của từng phần. ' + (p0.prize ? 'Top ' + (p0.prizeN || 3) + ' mỗi phần (đúng từ ' + (p0.pass || 6) + '/' + (p0.n || 10) + ' câu) nhận túi cói MANI.' : 'Đạt khi đúng từ ' + (p0.pass || 8) + '/' + (p0.n || 10) + ' câu.');
       $('tpU').textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN');
     };
     var last = null;
     var poll = function () {
-      call('pqBoardAll', {}, 1).then(function (r) { if (r && r.ok) { last = r; paint(r); } else if (!last) $('tpGrid').innerHTML = '<p class="sub">Chưa tải được bảng xếp hạng.</p>'; })
+      call('pqBoardAll', G ? { g: G } : {}, 1).then(function (r) { if (r && r.ok) { last = r; paint(r); } else if (!last) $('tpGrid').innerHTML = '<p class="sub">Chưa tải được bảng xếp hạng.</p>'; })
         .catch(function () { if (!last) $('tpGrid').innerHTML = '<p class="sub">Không kết nối được máy chủ, đang thử lại…</p>'; })
         .then(function () { setTimeout(poll, 10000); });
     };
@@ -407,6 +415,7 @@
     $('eG').textContent = '';
     if (!m.ok) { $('eG').textContent = m.error || 'Link bài kiểm tra không đúng.'; return; }
     S.meta = m;
+    if (m.g) { G = m.g; KEY = 'mmh_pq_info_' + m.g; }
     if (VIEW === 'board') board(); else intro();
   }).catch(function () { $('eG').textContent = 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang.'; });
 })();

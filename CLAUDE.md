@@ -12,3 +12,5 @@ Tạo 19/11/2026: gom các trang trước đây ở `Training-Hub/khao-sat/`, `T
 - `customer-survey/` v3.0 (02/12/2026): nút Quay lại điện thoại / trình duyệt đi qua `NAV` (lịch sử root ▸ home ▸ s ▸ ov) — mở khảo sát dùng `openS(id)`, về danh sách `goHome()`, hộp nổi qua `sheet()` / `closeSheet()` (KHÔNG gán `location.hash` trực tiếp); số liệu "Trực tiếp" hỏi `rsList` 30 giây / lần (máy chủ survey v1.4 đếm lại khi Sheet đổi). Thử: Playwright khung Pixel 7 + `page.goBack()`.
 - Skill tạo khảo sát / bài kiểm tra: `mmh-library ▸ skills/mmh-survey-quiz/` (`tools/survey.py` GIỐNG HỆT `scripts/survey.py`).
 - Thử: `python3 -m http.server` ở gốc kho, Playwright + `page.route(/script\.google\.com/)` (máy Claude không gọi được Apps Script); `s/?demo=dental|ophthalmic` xem giao diện không cần máy chủ.
+- `so-viec/` = app **Sổ việc Claude** (11/12/2026, mã gốc `mmh-backend ▸ apps/claude-log/`, tài liệu `mmh-backend ▸ docs/worklog.md`): việc đang làm trên mọi tài khoản Claude, chỉ Admin.
+  Đặt ở kho này vì gốc kho KHÔNG phải app cài được (app cài ở gốc, vd. territory-data-portal, sẽ "giành" mọi link bên dưới ⇒ không cài riêng được). Không thêm manifest / sw.js ở gốc kho này.

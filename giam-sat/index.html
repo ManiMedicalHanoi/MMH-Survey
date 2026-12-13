@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Giám sát hệ thống</title>
+<meta name="theme-color" content="#2C4A5E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Giám sát hệ thống MMH (13/12/2026). Dữ liệu: Training Hub monData / monSave (mmh-backend ▸ backends/training/RH_Monitor.gs),
+     bộ quét: mmh-backend ▸ tools/monitor/scan.py (workflow "Giám sát hệ thống", 20 phút / lần). Chỉ Admin. Kho công khai KHÔNG chứa dữ liệu. -->
+<style>
+:root{--navy:#2C4A5E;--ink:#1F3442;--steel:#5A84A6;--line:#BCD4E6;--soft:#F3F8FC;--cream:#FBE9B7;--bg:#fff;--sub:#5d6b77;
+--err:#A8433F;--warn:#B54708;--ok:#1E6B3A;--chip:#EEF4F9}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Aptos,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--steel)}
+:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) 16px 60px}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);margin:0 -16px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:8px;background:var(--navy);display:grid;place-items:center;flex:none}
+.ttl{font-weight:700;font-size:17px;color:var(--navy);text-transform:uppercase;letter-spacing:.02em;line-height:1.2}.ttl small{display:block;font-weight:400;font-size:12.5px;color:var(--sub);text-transform:none;letter-spacing:0}
+.sp{flex:1}
+.ib{border:1px solid var(--line);background:#fff;color:var(--navy);height:34px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;flex:none;font-size:13.5px}
+.ib:hover{background:var(--soft)}
+.inst{border:0;background:var(--navy);color:#fff;border-radius:8px;height:34px;padding:0 12px;font-weight:600;font-size:13.5px;flex:none}
+.inst[hidden]{display:none}@media (display-mode:standalone){.inst{display:none!important}}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 6px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;text-align:left}
+.tile .l{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--sub);font-weight:600}
+.tile .v{font-size:26px;font-weight:700;line-height:1.15;margin-top:2px}.tile .n{font-size:12px;color:var(--sub)}
+.tile.err .v{color:var(--err)}.tile.warn .v{color:var(--warn)}.tile.ok .v{color:var(--ok)}
+.tile[aria-pressed=true]{outline:2px solid var(--navy)}
+h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--navy);margin:20px 0 8px;font-weight:700;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+h2 span{font-weight:400;text-transform:none;letter-spacing:0;color:var(--sub)}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cat{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.cat b{font-weight:700}.cat .e{color:var(--err)}.cat .w{color:var(--warn)}
+.cat[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}.cat[aria-pressed=true] .e,.cat[aria-pressed=true] .w{color:#fff}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:16px 0 0;border-bottom:1px solid var(--line)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:8px 12px;font-size:14px;color:var(--sub);border-bottom:2px solid transparent;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--navy);font-weight:700;border-bottom-color:var(--navy)}
+.tab i{font-style:normal;font-size:12px;margin-left:4px;color:var(--err);font-weight:700}
+.list{margin-top:8px}
+.it{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;background:#fff;overflow:hidden}
+.it.err{border-left:4px solid var(--err)}.it.warn{border-left:4px solid var(--warn)}.it.ok{border-left:4px solid var(--ok)}
+.it.mute{opacity:.6}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 12px;cursor:pointer}
+.nm{font-weight:600;min-width:0}
+.rt{font-size:12px;color:var(--sub);text-align:right;white-space:nowrap}
+.ms{grid-column:1/3;font-size:13.5px;color:var(--ink);overflow-wrap:anywhere}
+.mt{grid-column:1/3;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--sub);align-items:center}
+.lv{font-weight:700;font-size:12px}.lv.err{color:var(--err)}.lv.warn{color:var(--warn)}.lv.ok{color:var(--ok)}
+.chip{background:var(--chip);border-radius:6px;padding:0 7px;font-size:12px;color:var(--navy);white-space:nowrap}
+.det{border-top:1px dashed var(--line);padding:10px 12px;background:var(--soft);font-size:13.5px}
+.det .hint{background:var(--cream);border-radius:8px;padding:7px 10px;margin-bottom:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font-size:13.5px;display:inline-flex;gap:6px;align-items:center;text-decoration:none;color:var(--navy)}
+.btn.p{background:var(--navy);border-color:var(--navy);color:#fff}
+.in{width:100%;border:1px solid #C3CDD8;background:#fff;border-radius:8px;padding:8px 10px;font-size:15px}
+.empty{padding:22px;text-align:center;color:var(--sub);font-size:14px;border:1px dashed var(--line);border-radius:10px}
+.hist{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.hr{display:grid;grid-template-columns:92px 82px 1fr;gap:10px;padding:6px 12px;border-bottom:1px solid #E6EAEF;font-size:13px}
+.hr:last-child{border-bottom:0}.hr .t{color:var(--sub);white-space:nowrap}
+.ok-all{padding:16px;border:1px solid var(--line);border-radius:10px;color:var(--ok);font-weight:600;background:#F3FAF5}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:8px 14px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:12px;max-width:min(440px,92vw);padding:18px}
+.steps{margin:8px 0 0;padding-left:20px;font-size:14px}.steps li{margin:4px 0}
+#gate{max-width:380px;margin:12vh auto;padding:0 16px}#gate .card{border:1px solid var(--line);border-radius:12px;padding:20px}
+#gate h1{margin:0 0 6px;font-size:19px;color:var(--navy);text-transform:uppercase}#gate p{margin:0 0 8px;color:var(--sub);font-size:14px}
+#gate label{display:block;font-size:12.5px;color:var(--sub);margin:10px 0 4px}.ge{color:var(--err);font-size:13.5px;margin-top:8px}.gok{color:var(--ok);font-size:13.5px;margin-top:8px}
+#lg-c{font-size:26px;letter-spacing:.5em;text-align:center;padding:10px 0 10px .5em}
+.gl{border:0;background:none;color:var(--steel);padding:6px 0;text-decoration:underline}
+.tw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:720px){.tiles{grid-template-columns:repeat(2,1fr)}.ttl small{display:none}.ib span{display:none}.hr{grid-template-columns:70px 1fr;}.hr .e{grid-column:1/3}.tw{grid-template-columns:1fr}}
+/* nằm trong Sổ việc Claude (?embed=1): bỏ logo / tên app / nút cài, gửi số lỗi lên trang ngoài */
+html.emb header{position:static;margin:0;padding:6px 0 8px}html.emb .logo,html.emb .inst{display:none!important}html.emb .ttl{font-size:14px}html.emb .wrap{padding-top:4px}
+</style>
+</head>
+<body>
+<div id="gate" hidden></div>
+<div class="wrap" id="app" hidden>
+ <header><div class="hrow">
+  <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+  <div class="ttl">Giám sát hệ thống<small id="at">Đang tải…</small></div><div class="sp"></div>
+  <button class="inst" id="inst" hidden>Cài app</button>
+  <button class="ib" id="nt" hidden title="Bật thông báo trên máy này"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Bật thông báo</span></button>
+  <button class="ib" id="rf" title="Tải lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Tải lại</span></button>
+ </div></header>
+ <div class="tiles" id="tiles"></div>
+ <h2>Nhóm lỗi đang mở <span id="cath"></span></h2><div class="cats" id="cats"></div>
+ <div class="tabs" id="tabs" role="tablist"></div>
+ <div class="list" id="list"></div>
+ <div id="tender"></div>
+ <h2>Lịch sử thay đổi <span>lỗi mới · nặng hơn · đã hoạt động lại</span></h2><div class="hist" id="hist"></div>
+</div>
+<dialog id="idlg"><b>Cài Giám sát hệ thống thành ứng dụng</b>
+ <p style="margin:6px 0 0;font-size:13.5px;color:var(--sub)">Cài xong, mở như một app riêng; để cửa sổ chạy cả ngày, có lỗi mới máy sẽ hiện thông báo.</p>
+ <ol class="steps" id="isteps"></ol>
+ <div class="acts"><button class="btn p" onclick="this.closest('dialog').close()">Đã hiểu</button></div></dialog>
+<div class="toast" id="toast"></div>
+<script>
+if(new URLSearchParams(location.search).get('embed'))document.documentElement.classList.add('emb');
+const TH='https://script.google.com/macros/s/AKfycbwsX4cQEoH4LNlmcNfe8qWIM9K6EiDEXy7PjhP9bHY2citL6xHn5L1unsAlQJHyL9EP/exec';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls=(k,v)=>{try{if(v===undefined){const x=localStorage.getItem(k);return x?JSON.parse(x):null}if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const auth=()=>{const o=ls('mmh_tk');if(!o||!o.tk||!o.user)return null;if(o.exp&&Date.now()>o.exp)return null;return o};
+const tk=()=>(auth()||{}).tk||'';
+function jsonp(url){return new Promise((ok,no)=>{const cb='msj'+Date.now()+Math.floor(Math.random()*1e4),s=document.createElement('script'),t=setTimeout(()=>{cl();no(new Error('Hết giờ'))},60000);function cl(){clearTimeout(t);try{delete window[cb]}catch(e){}s.remove()}window[cb]=d=>{cl();ok(d)};s.onerror=()=>{cl();no(new Error('Lỗi mạng'))};s.src=url+'&callback='+cb;document.head.appendChild(s)})}
+function hubGet(a,p){const q=new URLSearchParams(Object.assign({action:a},p||{})).toString();return fetch(TH+'?'+q,{redirect:'follow',credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(()=>jsonp(TH+'?'+q))}
+function hubPost(a,p){return fetch(TH,{method:'POST',body:new URLSearchParams(Object.assign({action:a},p||{})),redirect:'follow',credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
+
+/* ── đăng nhập (giống Report Hub / Tender Map: mã 6 số hoặc mật khẩu, phiên mmh_tk dùng chung) ── */
+const cleanEmail=v=>{let e=String(v||'').trim().toLowerCase().replace(/\s+/g,'');if(e&&e.indexOf('@')<0)e+='@manimedicalhanoi.com';return e};
+const okEmail=e=>/^[a-z0-9._%+\-]+@(mani\.inc|manimedicalhanoi\.com)$/.test(e);
+const pwKey=e=>'tm_haspw:'+String(e||'').split('@')[0],hasPw=e=>{try{return localStorage.getItem(pwKey(e))==='1'}catch(_){return false}},setHasPw=e=>{try{localStorage.setItem(pwKey(e),'1')}catch(_){}};
+const lg={step:'email',email:'',err:'',busy:false};
+function gate(msg){$('#app').hidden=true;const g=$('#gate'),em=lg.email||(ls('mmh_last_email_raw')||'');g.hidden=false;
+ let h='<form class="card" id="gform" autocomplete="on"><h1>Giám sát hệ thống</h1><p>'+(msg?esc(msg):'Tình trạng mọi hệ thống tự động của MMH. Đăng nhập bằng email công ty (Admin).')+'</p>';
+ if(lg.step==='email')h+=`<label for="lg-e">Email công ty</label><input class="in" id="lg-e" type="text" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="username" value="${esc(em)}" required><div class="acts"><button class="btn p">Tiếp tục</button></div>`;
+ else if(lg.step==='pw')h+=`<input type="hidden" autocomplete="username" value="${esc(lg.email)}"><label for="lg-p">Mật khẩu của ${esc(lg.email)}</label><input class="in" id="lg-p" type="password" autocomplete="current-password" required><div class="acts"><button class="btn p">Đăng nhập</button><button class="btn" type="button" id="lg-c2">Nhận mã qua email</button></div>`;
+ else h+=`<label for="lg-c">Nhập mã 6 số vừa gửi tới ${esc(lg.email)} — nhập đủ 6 số là tự đăng nhập</label><input class="in" id="lg-c" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" required><div class="acts"><button class="btn p">Xác nhận</button><button class="gl" type="button" id="lg-rs">Gửi lại mã</button><button class="gl" type="button" id="lg-em">Đổi email</button></div>`;
+ h+=(lg.err?`<div class="ge">${esc(lg.err)}</div>`:'')+(standalone()?'':'<div class="acts" style="margin-top:14px;border-top:1px dashed var(--line);padding-top:12px"><button type="button" class="inst">⬇ Cài app lên máy này</button></div>')+'</form>';g.innerHTML=h;
+ $('#gform').onsubmit=e=>{e.preventDefault();lgGo()};if($('#lg-c2'))$('#lg-c2').onclick=lgSend;
+ if($('#lg-rs'))$('#lg-rs').onclick=()=>{lg.err='';lgSend()};if($('#lg-em'))$('#lg-em').onclick=()=>{lg.step='email';lg.err='';gate()};
+ const c=$('#lg-c');if(c)c.addEventListener('input',()=>{const v=c.value.replace(/\D/g,'').slice(0,6);if(v!==c.value)c.value=v;if(v.length===6&&!lg.busy)lgGo()});
+ const f=g.querySelector('input:not([type=hidden])');if(f)f.focus()}
+/* báo lỗi / trạng thái ngay dưới ô, KHÔNG vẽ lại cả khung (không giật, không mất chữ đang gõ) */
+function lgMsg(t,ok){const g=$('#gform');if(!g)return;let e=g.querySelector('.ge,.gok');if(!e){e=document.createElement('div');g.querySelector('.acts').after(e)}e.className=ok?'gok':'ge';e.textContent=t}
+function saveTk(d){ls('mmh_tk',{tk:d.token,exp:d.exp,user:d.user,at:Date.now()});ls('mmh_last_email_raw',lg.email)}
+function lgDone(){$('#gate').hidden=true;$('#gate').innerHTML='';load(true)}
+function lgGo(){if(lg.busy)return;lg.err='';
+ if(lg.step==='email'){lg.email=cleanEmail($('#lg-e').value);if(!okEmail(lg.email)){lg.err='Vui lòng nhập email công ty.';return gate()}if(hasPw(lg.email)){lg.step='pw';return gate()}return lgSend()}
+ lg.busy=true;
+ if(lg.step==='pw')return hubPost('rhAuthPw',{email:lg.email,pw:$('#lg-p').value}).then(d=>{lg.busy=false;if(d&&d.ok&&d.token){saveTk(d);setHasPw(lg.email);return lgDone()}if(d&&d.code==='NOPW')return lgSend();lg.err=(d&&d.error)||'Sai mật khẩu.';gate()},()=>{lg.busy=false;lg.err='Không kết nối được máy chủ.';gate()});
+ const code=$('#lg-c').value.replace(/\D/g,'');if(code.length!==6){lg.busy=false;return lgMsg('Mã gồm 6 chữ số.')}
+ $('#lg-c').readOnly=true;lgMsg('Đang kiểm tra mã…',true);
+ hubGet('rhAuthVerify',{email:lg.email,code}).then(d=>{lg.busy=false;if(d&&d.ok&&d.token){saveTk(d);if(d.hasPw)setHasPw(lg.email);return lgDone()}
+  const c=$('#lg-c');if(c){c.readOnly=false;c.value='';c.focus()}lgMsg(((d&&d.error)||'Mã không đúng.').replace('Bấm "Gửi lại mã"','Bấm "Gửi lại mã" bên trên'))},
+  ()=>{lg.busy=false;const c=$('#lg-c');if(c)c.readOnly=false;lgMsg('Không kết nối được máy chủ, thử lại.')})}
+function lgSend(){lg.busy=true;hubGet('rhAuthStart',{email:lg.email}).then(d=>{lg.busy=false;if(d&&(d.ok||d.code==='WAIT')){lg.step='code';lg.err=d.ok?'':(d.error||'')}else lg.err=(d&&d.error)||'Chưa gửi được mã.';gate()},()=>{lg.busy=false;lg.err='Không kết nối được máy chủ.';gate()})}
+
+/* ── dữ liệu ── */
+let D=null,U={mute:{},note:{}},GEN='',AT='',F={tab:'open',cat:'',open:''};
+const RANK={err:2,warn:1,ok:0},LVN={err:'Lỗi',warn:'Cần xem',ok:'Tốt'};
+const TABS=[['open','Đang có vấn đề'],['wf','GitHub Actions'],['server','Máy chủ'],['mail','Email'],['quota','Hạn mức · AI'],['tender','Luồng thầu'],['all','Tất cả']];
+function gunzipB64(b){const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(JSON.parse)}
+const vnd=s=>{if(!s)return null;const d=new Date(String(s).replace(' ','T')+':00+07:00');return isNaN(d)?null:d};
+const ago=d=>{if(!d)return'';const m=(Date.now()-d)/6e4;if(m<1)return'vừa xong';if(m<60)return Math.round(m)+' phút trước';if(m<1440)return Math.round(m/60)+' giờ trước';return Math.round(m/1440)+' ngày trước'};
+const muted=id=>{const m=(U.mute||{})[id];return m&&Date.parse(m.until)>Date.now()};
+function load(first){
+ if(!auth())return gate();
+ if(first){$('#app').hidden=false;const c=ls('mon_cache');if(c&&c.gz&&!D)gunzipB64(c.gz).then(x=>{D=x;GEN=c.gen;AT=c.at;U=c.user||U;draw()}).catch(()=>{});if(location.hash.startsWith('#i='))F.open=decodeURIComponent(location.hash.slice(3)),F.tab='all'}
+ return hubGet('monData',{tk:tk(),since:GEN}).then(d=>{
+  if(!d||!d.ok){if(d&&d.code==='AUTH'){ls('mmh_tk',null);return gate()}if(d&&d.code==='DENY'){lg.step='email';lg.err='Email này không có quyền Admin.';return gate(d.error)}if(!D)$('#list').innerHTML='<div class="empty">'+esc((d&&d.error)||'Chưa tải được.')+'</div>';return}
+  U=d.user||U;
+  if(d.empty){$('#list').innerHTML='<div class="empty">Chưa có lượt quét nào. Bộ quét chạy 20 phút / lần.</div>';return}
+  if(d.same){draw();return}
+  return gunzipB64(d.gz).then(x=>{const old=D;D=x;GEN=d.gen;AT=d.at;try{ls('mon_cache',{gen:d.gen,at:d.at,gz:d.gz,user:U})}catch(e){}notifyNew(old,x);draw()})
+ }).catch(()=>{if(!D)$('#list').innerHTML='<div class="empty">Không kết nối được máy chủ.</div>'})}
+function items(){return Object.values((D&&D.items)||{})}
+function kindOf(x){return x.kind==='hidden'?'wf':x.kind}
+function draw(){
+ if(!D)return;const S=D.sum||{},L=items(),open=L.filter(x=>x.lv!=='ok');
+ $('#at').textContent='Kiểm lúc '+(D.at||'').slice(11)+' '+(D.at||'').slice(8,10)+'/'+(D.at||'').slice(5,7)+' · '+ago(vnd(D.at));
+ const r=S.runs24||{};
+ $('#tiles').innerHTML=[['err','Đang lỗi',S.err||0,'cần xử lý'],['warn','Cần xem',S.warn||0,'cảnh báo, lỗi ẩn, việc chạy thử'],['ok','Hoạt động tốt',S.ok||0,'hệ thống, workflow, máy chủ'],
+  ['','Lượt GitHub 24 giờ',(r.ok||0)+(r.fail||0),(r.fail||0)+' lỗi · '+(r.cancel||0)+' bị huỷ']].map(([c,l,v,n])=>`<button class="tile ${c}" data-lv="${c}" aria-pressed="${F.tab==='lv:'+c}"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></button>`).join('');
+ const G=(D.groups||[]).slice().sort((a,b)=>b.err-a.err||b.warn-a.warn);
+ $('#cath').textContent=G.length?'bấm để lọc':'';
+ $('#cats').innerHTML=G.length?G.map(g=>`<button class="cat" data-cat="${esc(g.cat)}" aria-pressed="${F.cat===g.cat}">${esc(g.name)} ${g.err?`<b class="e">${g.err}</b>`:''}${g.warn?`<b class="w">${g.warn}</b>`:''}</button>`).join(''):'<div class="ok-all">Không có nhóm lỗi nào đang mở.</div>';
+ $('#tabs').innerHTML=TABS.map(([k,n])=>{const c=k==='open'?open.filter(x=>x.lv==='err').length:k==='all'?0:L.filter(x=>kindOf(x)===k&&x.lv==='err').length;return `<button class="tab" role="tab" data-tab="${k}" aria-selected="${F.tab===k}">${n}${c?`<i>${c}</i>`:''}</button>`}).join('');
+ let V=L;
+ if(F.tab==='open')V=open;else if(F.tab.startsWith('lv:'))V=L.filter(x=>F.tab==='lv:'?true:x.lv===F.tab.slice(3));else if(F.tab!=='all')V=L.filter(x=>kindOf(x)===F.tab);
+ if(F.cat)V=V.filter(x=>x.cat===F.cat);
+ V.sort((a,b)=>(RANK[b.lv]-RANK[a.lv])||(muted(a.id)-muted(b.id))||String(a.since||'').localeCompare(String(b.since||''))||String(a.name).localeCompare(String(b.name)));
+ $('#list').innerHTML=V.length?V.map(row).join(''):(F.tab==='open'&&!F.cat?'<div class="ok-all">Mọi hệ thống đang chạy tốt.</div>':'<div class="empty">Không có mục nào.</div>');
+ if(F.open){const e=document.getElementById('i-'+CSS.escape(F.open));if(e&&!draw.did){draw.did=1;e.scrollIntoView({block:'center'})}}
+ drawTender();drawHist();
+ try{if(parent!==window)parent.postMessage({mmhMon:{err:S.err||0,warn:S.warn||0,at:D.at}},location.origin)}catch(e){}
+ const ne=S.err||0;document.title=(ne?'('+ne+') ':'')+'Giám sát hệ thống';try{if(navigator.setAppBadge)ne?navigator.setAppBadge(ne):navigator.clearAppBadge()}catch(e){}
+}
+function row(x){
+ const cats=D.cats||{},m=muted(x.id),op=F.open===x.id,n24=x.n24?`${x.n24.ok} tốt · ${x.n24.fail} lỗi${x.n24.cancel?' · '+x.n24.cancel+' huỷ':''} / 24 giờ`:'';
+ let h=`<div class="it ${x.lv}${m?' mute':''}" id="i-${esc(x.id)}"><div class="row" data-open="${esc(x.id)}"><div class="nm">${esc(x.name)}</div><div class="rt">${x.lv!=='ok'&&x.since?'từ '+esc(x.since.slice(11))+' '+esc(x.since.slice(8,10)+'/'+x.since.slice(5,7)):''}</div>
+  <div class="ms">${esc(x.msg||'')}</div><div class="mt"><span class="lv ${x.lv}">${LVN[x.lv]}</span>${x.cat&&x.cat!=='ok'?`<span class="chip">${esc(cats[x.cat]||x.cat)}</span>`:''}<span>${esc(x.src||'')}</span>${x.last?`<span>Lượt cuối ${esc(x.last.slice(11))} ${esc(x.last.slice(8,10)+'/'+x.last.slice(5,7))}</span>`:''}${n24?`<span>${n24}</span>`:''}${x.adhoc?'<span>chạy tay / thử — không gửi cảnh báo</span>':''}${m?'<span>đã tắt báo</span>':''}${(U.note||{})[x.id]?'<span>có ghi chú</span>':''}</div></div>`;
+ if(op){const hint=(D.hints||{})[x.cat],note=(U.note||{})[x.id];
+  h+=`<div class="det">${hint&&x.lv!=='ok'?`<div class="hint"><b>Cách xử lý gợi ý:</b> ${esc(hint)}</div>`:''}${x.lastOk?`<div>Lượt thành công cuối: ${esc(x.lastOk)}</div>`:''}${x.gap?`<div>Lịch chạy: khoảng ${x.gap<1?Math.round(x.gap*60)+' phút':Math.round(x.gap)+' giờ'} / lượt</div>`:''}
+  ${note?`<div style="margin-top:6px"><b>Ghi chú</b> (${esc(note.by)} · ${esc(note.at)}): ${esc(note.text)}</div>`:''}
+  <div class="acts">${x.runUrl?`<a class="btn p" href="${esc(x.runUrl)}" target="_blank" rel="noopener">Mở lượt lỗi</a>`:''}${x.url?`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Mở workflow</a>`:''}
+  ${m?`<button class="btn" data-mute="0" data-id="${esc(x.id)}">Bật lại cảnh báo</button>`:`<button class="btn" data-mute="1" data-id="${esc(x.id)}">Tắt báo 1 ngày</button><button class="btn" data-mute="7" data-id="${esc(x.id)}">Tắt báo 7 ngày</button>`}
+  <button class="btn" data-note="${esc(x.id)}">Ghi chú</button></div></div>`}
+ return h+'</div>'}
+function drawTender(){
+ const T=D.tender;if(!T||!(T.checks||[]).length){$('#tender').innerHTML='';return}
+ const byA={};T.checks.forEach(c=>(byA[c.area||'Khác']=byA[c.area||'Khác']||[]).push(c));
+ $('#tender').innerHTML=`<h2>Luồng thầu <span>kiểm lúc ${esc((T.at||'').slice(11))} · ${T.err||0} lỗi · ${T.warn||0} cần xem · ${T.ok||0} tốt</span></h2><div class="tw">`+
+  Object.entries(byA).map(([a,L])=>`<div class="hist"><div class="hr" style="grid-template-columns:1fr;background:var(--soft);font-weight:700;color:var(--navy)">${esc(a)}</div>`+L.map(c=>`<div class="hr" style="grid-template-columns:70px 1fr"><span class="lv ${c.lv}">${LVN[c.lv]}</span><span><b>${esc(c.name)}</b> — ${esc(c.msg)}</span></div>`).join('')+'</div>').join('')+'</div>'}
+function drawHist(){
+ const H=((D&&D.hist)||[]).slice(-60).reverse(),E={new:'Lỗi mới',up:'Nặng hơn',ok:'Hoạt động lại'};
+ $('#hist').innerHTML=H.length?H.map(h=>`<div class="hr"><span class="t">${esc(h.at.slice(8,10)+'/'+h.at.slice(5,7)+' '+h.at.slice(11))}</span><span class="lv ${h.ev==='ok'?'ok':h.lv}">${E[h.ev]||h.ev}</span><span class="e"><b>${esc(h.name)}</b> — ${esc(h.msg||'')}</span></div>`).join(''):'<div class="empty" style="border:0">Chưa có thay đổi.</div>'}
+/* thông báo trên máy khi app đang mở (cửa sổ chạy cả ngày) */
+function notifyNew(old,x){if(!old||!('Notification' in window)||Notification.permission!=='granted')return;
+ const seen=new Set((old.hist||[]).map(h=>h.at+h.id+h.ev)),nw=(x.hist||[]).filter(h=>!seen.has(h.at+h.id+h.ev)&&h.ev!=='ok'&&!muted(h.id));
+ if(!nw.length)return;try{const n=new Notification(nw.length===1?nw[0].name:nw.length+' vấn đề mới',{body:nw.slice(0,3).map(h=>h.name+': '+h.msg).join('\n').slice(0,240),icon:'icon-192.png',tag:'mmh-mon'});n.onclick=()=>{focus();F.tab='open';draw()}}catch(e){}}
+function ntShow(){const b=$('#nt');b.hidden=!('Notification' in window)||Notification.permission==='granted'}
+$('#nt').onclick=()=>Notification.requestPermission().then(p=>{ntShow();toast(p==='granted'?'Đã bật thông báo trên máy này.':'Trình duyệt chưa cho phép thông báo.')});
+function save(op,id,extra){return hubPost('monSave',Object.assign({tk:tk(),op,id},extra||{})).then(d=>{if(d&&d.ok){U=d.user||U;draw();toast('Đã lưu.')}else toast((d&&d.error)||'Chưa lưu được.')},()=>toast('Không kết nối được máy chủ.'))}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-tab],[data-cat],[data-lv],[data-open],[data-mute],[data-note]');if(!t)return;
+ if(t.dataset.tab){F.tab=t.dataset.tab;F.cat='';draw()}
+ else if(t.dataset.cat!==undefined){F.cat=F.cat===t.dataset.cat?'':t.dataset.cat;if(F.cat&&F.tab!=='all')F.tab='open';draw()}
+ else if(t.dataset.lv!==undefined){F.tab=t.dataset.lv?'lv:'+t.dataset.lv:'wf';F.cat='';draw()}
+ else if(t.dataset.open!==undefined){F.open=F.open===t.dataset.open?'':t.dataset.open;draw()}
+ else if(t.dataset.mute!==undefined){const d=+t.dataset.mute;save(d?'mute':'unmute',t.dataset.id,{days:d})}
+ else if(t.dataset.note!==undefined){const id=t.dataset.note,cur=((U.note||{})[id]||{}).text||'',det=t.closest('.det');if(det.querySelector('.in'))return;
+  det.insertAdjacentHTML('beforeend',`<div style="margin-top:8px"><input class="in" maxlength="500" value="${esc(cur)}" placeholder="Ghi chú (để trống = xoá)"><div class="acts"><button class="btn p" data-ns>Lưu ghi chú</button></div></div>`);
+  const inp=det.querySelector('.in');inp.focus();det.querySelector('[data-ns]').onclick=ev=>{ev.stopPropagation();save('note',id,{text:inp.value.trim()})}}
+});
+$('#rf').onclick=()=>{GEN='';load()};
+setInterval(()=>{if(document.visibilityState==='visible'&&auth())load()},60000);
+setInterval(()=>{if(document.visibilityState!=='visible'&&auth())load()},300000);   // cửa sổ để ẩn cả ngày vẫn hỏi 5 phút / lần ⇒ có lỗi mới hiện thông báo
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth())load()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ── Cài app: Chrome / Edge / Android ⇒ hộp cài của trình duyệt; iPhone / iPad / trình duyệt khác ⇒ hướng dẫn từng bước ── */
+let BIP=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const instBtns=()=>document.querySelectorAll('.inst');
+function instShow(){instBtns().forEach(b=>b.hidden=standalone())}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;instShow()});
+addEventListener('appinstalled',()=>{BIP=null;instBtns().forEach(b=>b.hidden=true);toast('Đã cài Giám sát hệ thống.')});
+function install(){
+ if(BIP){BIP.prompt();BIP.userChoice.then(r=>{if(r&&r.outcome==='accepted')instBtns().forEach(b=>b.hidden=true);BIP=null});return}
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua),edge=/Edg\//.test(ua);
+ const st=ios?['Mở trang này bằng <b>Safari</b>.','Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).','Chọn <b>Thêm vào MH chính</b> ▸ <b>Thêm</b>.']
+  :and?['Bấm menu <b>⋮</b> góc trên bên phải của Chrome.','Chọn <b>Cài đặt ứng dụng</b> (hoặc <b>Thêm vào màn hình chính</b>) ▸ <b>Cài đặt</b>.']
+  :edge?['Bấm menu <b>…</b> góc trên bên phải của Edge.','Chọn <b>Ứng dụng</b> ▸ <b>Cài đặt trang web này dưới dạng ứng dụng</b>.']
+  :['Dùng <b>Chrome</b> hoặc <b>Edge</b> trên máy tính.','Bấm biểu tượng <b>cài đặt</b> (màn hình có mũi tên) ở cuối thanh địa chỉ, hoặc menu <b>⋮</b> ▸ <b>Truyền, lưu và chia sẻ</b> ▸ <b>Cài đặt trang dưới dạng ứng dụng</b>.','Mở app từ màn hình Start / Dock, có thể kéo cửa sổ nhỏ đặt cạnh màn hình như tờ ghi chú.'];
+ $('#isteps').innerHTML=st.map(x=>'<li>'+x+'</li>').join('');$('#idlg').showModal()}
+document.addEventListener('click',e=>{if(e.target.closest('.inst'))install()});
+instShow();ntShow();
+load(true);
+</script>
+</body>
+</html>

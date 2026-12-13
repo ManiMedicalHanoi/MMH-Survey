@@ -14,3 +14,5 @@ Tạo 19/11/2026: gom các trang trước đây ở `Training-Hub/khao-sat/`, `T
 - Thử: `python3 -m http.server` ở gốc kho, Playwright + `page.route(/script\.google\.com/)` (máy Claude không gọi được Apps Script); `s/?demo=dental|ophthalmic` xem giao diện không cần máy chủ.
 - `so-viec/` = app **Sổ việc Claude** (11/12/2026, mã gốc `mmh-backend ▸ apps/claude-log/`, tài liệu `mmh-backend ▸ docs/worklog.md`): việc đang làm trên mọi tài khoản Claude, chỉ Admin.
   Đặt ở kho này vì gốc kho KHÔNG phải app cài được (app cài ở gốc, vd. territory-data-portal, sẽ "giành" mọi link bên dưới ⇒ không cài riêng được). Không thêm manifest / sw.js ở gốc kho này.
+- `giam-sat/` = app **Giám sát hệ thống** (13/12/2026, mmh-backend ▸ `tools/monitor/scan.py` + Training Hub `RH_Monitor.gs` `monData` / `monSave`): tình trạng mọi automation (GitHub Actions, máy chủ, email, hạn mức AI, luồng thầu), nhóm lỗi, lịch sử, tắt báo / ghi chú; chỉ Admin.
+  Đăng nhập chép từ `so-viec/` (sửa 1 nơi xem nơi kia). Mở cả ngày ⇒ hỏi máy chủ 1 phút / lần (ẩn: 5 phút), lỗi mới ⇒ thông báo trên máy (Notification) + số trên biểu tượng.

@@ -77,6 +77,8 @@ dialog{border:1px solid var(--line);border-radius:12px;max-width:min(440px,92vw)
 .gl{border:0;background:none;color:var(--steel);padding:6px 0;text-decoration:underline}
 .tw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media (max-width:720px){.tiles{grid-template-columns:repeat(2,1fr)}.ttl small{display:none}.ib span{display:none}.hr{grid-template-columns:70px 1fr;}.hr .e{grid-column:1/3}.tw{grid-template-columns:1fr}}
+/* nằm trong Sổ việc Claude (?embed=1): bỏ logo / tên app / nút cài, gửi số lỗi lên trang ngoài */
+html.emb header{position:static;margin:0;padding:6px 0 8px}html.emb .logo,html.emb .inst{display:none!important}html.emb .ttl{font-size:14px}html.emb .wrap{padding-top:4px}
 </style>
 </head>
 <body>
@@ -102,6 +104,7 @@ dialog{border:1px solid var(--line);border-radius:12px;max-width:min(440px,92vw)
  <div class="acts"><button class="btn p" onclick="this.closest('dialog').close()">Đã hiểu</button></div></dialog>
 <div class="toast" id="toast"></div>
 <script>
+if(new URLSearchParams(location.search).get('embed'))document.documentElement.classList.add('emb');
 const TH='https://script.google.com/macros/s/AKfycbwsX4cQEoH4LNlmcNfe8qWIM9K6EiDEXy7PjhP9bHY2citL6xHn5L1unsAlQJHyL9EP/exec';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls=(k,v)=>{try{if(v===undefined){const x=localStorage.getItem(k);return x?JSON.parse(x):null}if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
@@ -179,6 +182,7 @@ function draw(){
  $('#list').innerHTML=V.length?V.map(row).join(''):(F.tab==='open'&&!F.cat?'<div class="ok-all">Mọi hệ thống đang chạy tốt.</div>':'<div class="empty">Không có mục nào.</div>');
  if(F.open){const e=document.getElementById('i-'+CSS.escape(F.open));if(e&&!draw.did){draw.did=1;e.scrollIntoView({block:'center'})}}
  drawTender();drawHist();
+ try{if(parent!==window)parent.postMessage({mmhMon:{err:S.err||0,warn:S.warn||0,at:D.at}},location.origin)}catch(e){}
  const ne=S.err||0;document.title=(ne?'('+ne+') ':'')+'Giám sát hệ thống';try{if(navigator.setAppBadge)ne?navigator.setAppBadge(ne):navigator.clearAppBadge()}catch(e){}
 }
 function row(x){

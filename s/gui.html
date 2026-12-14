@@ -67,21 +67,65 @@
   }
   function fmt(iso) { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' ' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
 
-  /* ---------- đăng nhập (email + mật khẩu, dùng chung phiên mmh_tk) ---------- */
+  /* ---------- đăng nhập: email công ty + mã 6 số (mỗi máy nhập 1 lần, phiên mmh_tk 365 ngày dùng chung Report Hub / CRM) ---------- */
+  function hubJsonp(q) {
+    return new Promise(function (ok, no) {
+      var cb = 'gui' + Date.now() + Math.floor(Math.random() * 1e4), s = document.createElement('script'), t = setTimeout(function () { cl(); no(new Error('Hết giờ, vui lòng thử lại.')); }, 60000);
+      function cl() { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); }
+      window[cb] = function (d) { cl(); ok(d); }; s.onerror = function () { cl(); no(new Error('Không kết nối được máy chủ.')); };
+      s.src = HUB + '?' + q + '&callback=' + cb; document.head.appendChild(s);
+    });
+  }
+  function hubGet(action, p) {
+    var q = new URLSearchParams(Object.assign({ action: action }, p || {})).toString();
+    return fetch(HUB + '?' + q, { redirect: 'follow', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .catch(function () { return hubJsonp(q); });
+  }
+  var LG = { step: 'email', email: '', busy: false };
+  function cleanEmail(v) { var e = String(v || '').trim().toLowerCase().replace(/\s+/g, ''); if (e && e.indexOf('@') < 0) e += '@manimedicalhanoi.com'; return e; }
   function login(msg) {
-    $('main').innerHTML = '<div class="box login"><div class="lbl">Đăng nhập email công ty</div>' + (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
-      '<label>Email</label><input id="em" type="email" autocomplete="username" value="' + esc(localStorage.getItem('mmh_last_email') || '') + '">' +
-      '<label>Mật khẩu</label><input id="pw" type="password" autocomplete="current-password">' +
-      '<button class="btn" id="go" type="button">Đăng nhập</button><p class="mut">Chưa có mật khẩu: đăng nhập Report Hub hoặc CRM bằng mã gửi qua email, tạo mật khẩu, rồi mở lại trang này.</p><p id="er" class="err"></p></div>';
-    $('go').onclick = function () {
-      $('go').disabled = true; $('er').textContent = '';
-      fetch(HUB, { method: 'POST', body: new URLSearchParams({ action: 'rhAuthPw', email: $('em').value.trim(), pw: $('pw').value }), redirect: 'follow', credentials: 'omit' })
-        .then(function (r) { return r.json(); }).then(function (d) {
-          if (!(d && d.ok && d.token)) throw new Error((d && d.error) || 'Chưa đăng nhập được.');
-          localStorage.setItem('mmh_tk', JSON.stringify({ tk: d.token, exp: d.exp, user: d.user, at: Date.now() }));
-          localStorage.setItem('mmh_last_email', $('em').value.trim()); load();
-        }).catch(function (e) { $('go').disabled = false; $('er').textContent = e.message; });
-    };
+    var em = LG.email || localStorage.getItem('mmh_last_email') || '';
+    var h = '<div class="box login"><div class="lbl">Đăng nhập email công ty</div>' + (msg ? '<p class="err">' + esc(msg) + '</p>' : '');
+    if (LG.step !== 'code') {
+      h += '<form id="lf" autocomplete="on" novalidate><label for="em">Email công ty</label><input id="em" type="email" autocomplete="username" placeholder="ten@manimedicalhanoi.com" value="' + esc(em) + '">' +
+        '<p class="mut" style="margin:0 0 10px">Mã 6 số gửi về email công ty. Mỗi máy chỉ nhập mã 1 lần, sau đó tự nhớ.</p>' +
+        '<button class="btn" id="go" type="submit">Gửi mã đăng nhập</button></form>';
+    } else {
+      h += '<form id="lf" autocomplete="off" novalidate><p class="mut" style="margin:0 0 6px">Mã 6 số đã gửi tới <b>' + esc(LG.email) + '</b>.</p><label for="cd">Mã đăng nhập</label>' +
+        '<input id="cd" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="6 số">' +
+        '<div class="act"><button class="btn" id="go" type="submit">Đăng nhập</button><button class="btn sec" id="rs" type="button">Gửi lại mã</button><button class="btn sec" id="ce" type="button">Đổi email</button></div></form>';
+    }
+    h += '<p id="er" class="err"></p></div>';
+    $('main').innerHTML = h;
+    function err(t) { $('er').textContent = t || ''; }
+    function busy(on) { LG.busy = on; ['go', 'rs', 'ce'].forEach(function (i) { if ($(i)) $(i).disabled = on; }); }
+    function send() {
+      if (LG.busy) return;
+      if ($('em')) LG.email = cleanEmail($('em').value);
+      if (!/^[a-z0-9._%+\-]+@(mani\.inc|manimedicalhanoi\.com)$/.test(LG.email)) { err('Nhập email công ty: …@manimedicalhanoi.com hoặc …@mani.inc'); return; }
+      busy(true); err('');
+      hubGet('rhAuthStart', { email: LG.email }).then(function (d) {
+        LG.busy = false;
+        if (d && (d.ok || d.code === 'WAIT')) { LG.step = 'code'; login(d.ok ? '' : (d.error || '')); return; }
+        busy(false); err((d && d.error) || 'Chưa gửi được mã.');
+      }, function (e) { busy(false); err(e.message); });
+    }
+    function verify() {
+      if (LG.busy) return;
+      var code = String($('cd').value || '').replace(/\D/g, '');
+      if (code.length !== 6) { err('Nhập đủ 6 số trong email.'); return; }
+      busy(true); err('');
+      hubGet('rhAuthVerify', { email: LG.email, code: code }).then(function (d) {
+        if (!(d && d.ok && d.token)) throw new Error((d && d.error) || 'Mã chưa đúng.');
+        localStorage.setItem('mmh_tk', JSON.stringify({ tk: d.token, exp: d.exp, user: d.user, at: Date.now() }));
+        localStorage.setItem('mmh_last_email', LG.email); LG = { step: 'email', email: LG.email, busy: false }; load();
+      }).catch(function (e) { busy(false); err(e.message); var c = $('cd'); if (c) { c.value = ''; c.focus(); } });
+    }
+    $('lf').onsubmit = function (e) { e.preventDefault(); if (LG.step === 'code') verify(); else send(); };
+    if ($('rs')) $('rs').onclick = send;
+    if ($('ce')) $('ce').onclick = function () { if (LG.busy) return; LG.step = 'email'; login(); };
+    var c = $('cd'); if (c) c.addEventListener('input', function () { var v = c.value.replace(/\D/g, '').slice(0, 6); if (v !== c.value) c.value = v; if (v.length === 6 && !LG.busy) verify(); });
+    var f = $('cd') || $('em'); if (f) setTimeout(function () { try { f.focus(); } catch (e) {} }, 30);
   }
 
   /* ---------- QR (vẽ trên máy, cùng link với QR trong email) ---------- */

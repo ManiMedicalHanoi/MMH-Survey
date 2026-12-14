@@ -145,7 +145,10 @@
   .thx .sl { margin:16px 0 0; font-weight:800; letter-spacing:.6px; color:var(--navy); font-size:15px; text-transform:uppercase; animation:thxUp .8s .7s both; }
   .thx .jp { margin:4px 0 0; color:var(--mut); font-size:13px; letter-spacing:2px; animation:thxUp .8s .9s both; }
   .thx .ty { margin:26px 0 0; font-size:20px; line-height:1.4; font-weight:700; color:var(--navy); animation:thxUp .8s 1.4s both; }
-  .after { animation:thxUp .8s 2s both; }
+  .after { animation:thxUp .8s 2.2s both; }
+  .fbf { gap:10px; margin:22px auto 0; padding:14px 22px; font-size:17px; text-decoration:none; animation:thxUp .8s 1.8s both; }
+  .fbs { margin:8px 0 0; font-size:13.5px; color:var(--mut); animation:thxUp .8s 1.9s both; }
+
   @keyframes thxIn { from { opacity:0; transform:scale(.6) translateY(16px); filter:blur(6px); } to { opacity:1; transform:none; filter:none; } }
   @keyframes thxUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
   @media (prefers-reduced-motion: reduce) { .thx img, .thx p, .after { animation:none; } }
@@ -203,6 +206,7 @@
 
 <script>
 (function () {
+  var FB_DENTAL = 'https://www.facebook.com/share/1GQTtanSu9/';   // page MANI Dental (cùng link hệ thống khảo sát NS.FB)
   var API = 'https://script.google.com/macros/s/AKfycbx8l7u4j2tFDpfsg8IFsEcuXNrTbrLVRA_SoZ2Iisqprfm1ipL4z2NfDudVKuI1paFQPg/exec';
   var qs = new URLSearchParams(location.search), B = qs.get('b') || '', VIEW = qs.get('v') || '';
   var $ = function (id) { return document.getElementById(id); };
@@ -345,7 +349,9 @@
   function thanks(f) {
     var hero = (S.meta.next || []).length
       ? '<div class="thx"><img src="mani-logo.png" alt="MANI"><p class="sl">The best quality in the world, to the world</p><p class="jp">世界一の品質を世界のすみずみへ</p>'
-        + '<p class="ty">Cảm ơn Quý đối tác đã dành thời gian cho buổi đào tạo.</p></div><div class="after">'
+        + '<p class="ty">Cảm ơn Quý đối tác đã dành thời gian cho buổi đào tạo.</p>'
+        + '<a class="btn fbf" href="' + FB_DENTAL + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21h3.1z"/></svg>Theo dõi page MANI Dental</a>'
+        + '<p class="fbs">Nhận thông tin mới nhất về sản phẩm và khuyến mãi</p></div><div class="after">'
       : '<div>';
     $('vEnd').innerHTML = hero + '<h1>Kết quả</h1><p class="sub">' + esc(S.meta.title) + '</p>'
       + '<span class="tag ' + (f.passed ? 'ok">Đạt' : 'no">Chưa đạt') + '</span>'

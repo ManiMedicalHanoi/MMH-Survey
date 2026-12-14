@@ -387,7 +387,7 @@
       }).join('');
       Array.prototype.forEach.call($('tpTabs').querySelectorAll('button'), function (b) { b.onclick = function () { tab = b.getAttribute('data-k'); paint(r); }; });
       var p0 = r.parts[0] || {};
-      $('tpNote').textContent = 'Mỗi người tính lượt điểm cao nhất của từng phần. Top ' + (p0.prizeN || 3) + ' mỗi phần (đúng từ ' + (p0.pass || 6) + '/' + (p0.n || 10) + ' câu) nhận túi cói MANI.';
+      $('tpNote').textContent = 'Mỗi người tính lượt điểm cao nhất của từng phần. ' + ((p0.prizeN || 3) >= 99 ? 'Ai đúng từ ' + (p0.pass || 6) + '/' + (p0.n || 10) + ' câu nhận 1 túi cói MANI.' : 'Top ' + (p0.prizeN || 3) + ' mỗi phần (đúng từ ' + (p0.pass || 6) + '/' + (p0.n || 10) + ' câu) nhận túi cói MANI.');
       $('tpU').textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN');
     };
     var last = null;

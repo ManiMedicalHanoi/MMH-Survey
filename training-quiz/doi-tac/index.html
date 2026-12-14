@@ -133,6 +133,22 @@
   .tp-note { color:var(--mut); font-size:13px; margin:12px 0 0; }
   @media (max-width:1100px) { .tp-grid { grid-template-columns:1fr; } .tp-grid .tp-col { display:none; } .tp-grid .tp-col.on { display:block; } }
   @media (min-width:1101px) { .tp-tabs { display:none; } }
+  /* câu cuối: chủ đề đào tạo tiếp theo + màn cảm ơn (14/12/2026) */
+  .tpq { display:flex; flex-direction:column; gap:10px; margin:14px 0 6px; }
+  .tpq label { display:flex; gap:12px; align-items:center; padding:14px 15px; border:1px solid var(--fld); border-radius:12px; font-weight:600; color:var(--navy); cursor:pointer; background:#fff; }
+  .tpq label.on { border-color:var(--navy); background:#F3F6FA; box-shadow:0 0 0 2px rgba(34,56,79,.12) inset; }
+  .tpq input[type=checkbox] { width:22px; height:22px; accent-color:var(--navy); flex:none; margin:0; }
+  .tpq input[type=text] { margin-top:2px; }
+  .skip { background:none; border:0; color:var(--mut); font:inherit; text-decoration:underline; margin-top:10px; cursor:pointer; display:block; width:100%; }
+  .thx { text-align:center; padding:12px 4px 8px; min-height:calc(100vh - 120px); min-height:calc(100svh - 120px); display:flex; flex-direction:column; justify-content:center; box-sizing:border-box; }
+  .thx img { width:min(280px,72%); height:auto; display:block; margin:0 auto; border-radius:6px; animation:thxIn 1s cubic-bezier(.2,.8,.2,1) both; }
+  .thx .sl { margin:16px 0 0; font-weight:800; letter-spacing:.6px; color:var(--navy); font-size:15px; text-transform:uppercase; animation:thxUp .8s .7s both; }
+  .thx .jp { margin:4px 0 0; color:var(--mut); font-size:13px; letter-spacing:2px; animation:thxUp .8s .9s both; }
+  .thx .ty { margin:26px 0 0; font-size:20px; line-height:1.4; font-weight:700; color:var(--navy); animation:thxUp .8s 1.4s both; }
+  .after { animation:thxUp .8s 2s both; }
+  @keyframes thxIn { from { opacity:0; transform:scale(.6) translateY(16px); filter:blur(6px); } to { opacity:1; transform:none; filter:none; } }
+  @keyframes thxUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) { .thx img, .thx p, .after { animation:none; } }
 </style>
 </head>
 <body>
@@ -296,17 +312,52 @@
   }
   function end(f) {
     clearTimeout(S.timer);
-    $('vEnd').innerHTML = '<h1>Kết quả</h1><p class="sub">' + esc(S.meta.title) + '</p>'
+    if ((S.meta.next || []).length && !S.topicDone) { topic(f); return; }
+    thanks(f);
+  }
+  /* câu cuối (không tính điểm): chủ đề đào tạo tiếp theo, chọn nhiều + sản phẩm khác */
+  function topic(f) {
+    var opts = S.meta.next || [];
+    $('vEnd').innerHTML = '<h1>Câu hỏi cuối</h1><p class="sub">Không tính điểm · có thể chọn nhiều</p>'
+      + '<p style="font-size:19px;font-weight:700;color:var(--navy);margin:6px 0 0">Anh/chị muốn buổi đào tạo tiếp theo về chủ đề nào?</p>'
+      + '<div class="tpq">' + opts.map(function (o, i) { return '<label><input type="checkbox" value="' + esc(o) + '" id="tp' + i + '">' + esc(o) + '</label>'; }).join('')
+      + '<label><input type="checkbox" id="tpX">Sản phẩm khác</label>'
+      + '<input type="text" id="tpO" maxlength="300" placeholder="Vui lòng ghi rõ sản phẩm" class="hide"></div>'
+      + '<div class="err" id="eTp"></div><button class="btn w" id="bTp">Gửi</button><button class="skip" id="bTs">Bỏ qua</button>';
+    show('vEnd');
+    [].forEach.call(document.querySelectorAll('.tpq input[type=checkbox]'), function (c) {
+      c.onchange = function () { c.parentNode.classList.toggle('on', c.checked); if (c.id === 'tpX') { $('tpO').classList.toggle('hide', !c.checked); if (c.checked) $('tpO').focus(); } };
+    });
+    var go = function () { S.topicDone = 1; thanks(f); };
+    $('bTs').onclick = go;
+    $('bTp').onclick = function () {
+      var picks = [].filter.call(document.querySelectorAll('.tpq input[type=checkbox]'), function (c) { return c.checked && c.id !== 'tpX'; }).map(function (c) { return c.value; });
+      var other = $('tpX').checked ? $('tpO').value.trim() : '';
+      if ($('tpX').checked && other.length < 2) { $('eTp').textContent = 'Vui lòng ghi rõ sản phẩm khác.'; $('tpO').focus(); return; }
+      if (!picks.length && !other) { $('eTp').textContent = 'Vui lòng chọn ít nhất 1 chủ đề.'; return; }
+      $('eTp').textContent = ''; $('bTp').disabled = true; $('bTp').textContent = 'Đang gửi…';
+      call('pqTopic', { tk: S.tk, picks: picks, other: other }).then(function (r) {
+        if (!r.ok && r.code !== 'EXPIRED') { $('bTp').disabled = false; $('bTp').textContent = 'Gửi'; $('eTp').textContent = r.error || 'Chưa gửi được, vui lòng thử lại.'; return; }
+        go();
+      }).catch(function () { $('bTp').disabled = false; $('bTp').textContent = 'Gửi'; $('eTp').textContent = 'Mất kết nối, vui lòng bấm lại.'; });
+    };
+  }
+  function thanks(f) {
+    var hero = (S.meta.next || []).length
+      ? '<div class="thx"><img src="mani-logo.png" alt="MANI"><p class="sl">The best quality in the world, to the world</p><p class="jp">世界一の品質を世界のすみずみへ</p>'
+        + '<p class="ty">Cảm ơn Quý đối tác đã dành thời gian cho buổi đào tạo.</p></div><div class="after">'
+      : '<div>';
+    $('vEnd').innerHTML = hero + '<h1>Kết quả</h1><p class="sub">' + esc(S.meta.title) + '</p>'
       + '<span class="tag ' + (f.passed ? 'ok">Đạt' : 'no">Chưa đạt') + '</span>'
       + '<div class="kpi"><div><b>' + fmt(f.score) + '</b><span>điểm</span></div><div><b>' + f.nRight + '/' + f.n + '</b><span>câu đúng · đạt từ ' + f.pass + '</span></div>'
       + '<div><b>' + (f.rank || '-') + '<span style="font-size:15px;font-weight:600"> / ' + f.players + '</span></b><span>hạng hiện tại</span></div></div>'
-      + (f.best > f.score ? '<p class="sub">Điểm cao nhất của bạn: ' + fmt(f.best) + '. Bảng xếp hạng tính lượt điểm cao nhất.</p>' : '')
+      + (!S.meta.once && f.best > f.score ? '<p class="sub">Điểm cao nhất của bạn: ' + fmt(f.best) + '. Bảng xếp hạng tính lượt điểm cao nhất.</p>' : '')
       + '<div class="cap">Bảng xếp hạng · top 10</div>' + lbRows(f.top, f.rank)
       + (S.meta.prize ? '<p class="sub" style="margin-top:10px">' + esc(S.meta.prize) + '. Kết quả chốt khi kết thúc buổi đào tạo.</p>' : '')
       + '<div class="fbk"><label class="f" for="fFb">Góp ý thêm về sản phẩm MANI <span style="font-weight:400;color:var(--mut)">(không tính điểm)</span></label>'
       + '<textarea id="fFb" maxlength="1500" placeholder="Ví dụ: sản phẩm bác sĩ đang hỏi, cỡ / mã cần thêm, nhận xét khi sử dụng…"></textarea>'
       + '<div class="err" id="eFb"></div><button class="btn sec" id="bFb">Gửi góp ý</button></div>'
-      + '<div class="acts"><button class="btn" id="bAgain">Làm lượt mới</button><button class="btn sec" id="bBoard">Bảng xếp hạng chung</button></div>';
+      + '<div class="acts">' + (S.meta.once ? '' : '<button class="btn" id="bAgain">Làm lượt mới</button>') + '<button class="btn sec" id="bBoard">Bảng xếp hạng chung</button></div></div>';
     show('vEnd');
     $('bFb').onclick = function () {
       var t = $('fFb').value.trim(); if (t.length < 2) { $('eFb').textContent = 'Vui lòng nhập góp ý.'; return; }
@@ -316,7 +367,7 @@
         $('bFb').outerHTML = '<div class="ok">Cảm ơn anh/chị đã góp ý.</div>'; $('fFb').disabled = true;
       }).catch(function () { $('bFb').disabled = false; $('bFb').textContent = 'Gửi góp ý'; $('eFb').textContent = 'Mất kết nối, vui lòng bấm lại.'; });
     };
-    $('bAgain').onclick = function () { intro(); };
+    if ($('bAgain')) $('bAgain').onclick = function () { S.topicDone = 0; intro(); };
     $('bBoard').onclick = function () { location.href = '?v=top'; };
   }
 

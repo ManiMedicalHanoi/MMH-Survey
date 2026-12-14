@@ -122,19 +122,17 @@ function hubGet(a,p){const q=new URLSearchParams(Object.assign({action:a},p||{})
 function hubPost(a,p){return fetch(TH,{method:'POST',body:new URLSearchParams(Object.assign({action:a},p||{})),redirect:'follow',credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
 
-/* ── đăng nhập (giống Report Hub / Tender Map: mã 6 số hoặc mật khẩu, phiên mmh_tk dùng chung) ── */
+/* ── đăng nhập: email công ty + mã 6 số (mỗi máy 1 lần, phiên mmh_tk 365 ngày dùng chung Report Hub / CRM / Tender Map) ── */
 const cleanEmail=v=>{let e=String(v||'').trim().toLowerCase().replace(/\s+/g,'');if(e&&e.indexOf('@')<0)e+='@manimedicalhanoi.com';return e};
 const okEmail=e=>/^[a-z0-9._%+\-]+@(mani\.inc|manimedicalhanoi\.com)$/.test(e);
-const pwKey=e=>'tm_haspw:'+String(e||'').split('@')[0],hasPw=e=>{try{return localStorage.getItem(pwKey(e))==='1'}catch(_){return false}},setHasPw=e=>{try{localStorage.setItem(pwKey(e),'1')}catch(_){}};
 const lg={step:'email',email:'',err:'',busy:false};
 function gate(msg){$('#app').hidden=true;const g=$('#gate'),em=lg.email||(ls('mmh_last_email_raw')||'');g.hidden=false;
  let h='<form class="card" id="gform" autocomplete="on"><h1>Giám sát hệ thống</h1><p>'+(msg?esc(msg):'Tình trạng mọi hệ thống tự động của MMH. Đăng nhập bằng email công ty (Admin).')+'</p>';
- if(lg.step==='email')h+=`<label for="lg-e">Email công ty</label><input class="in" id="lg-e" type="text" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="username" value="${esc(em)}" required><div class="acts"><button class="btn p">Tiếp tục</button></div>`;
- else if(lg.step==='pw')h+=`<input type="hidden" autocomplete="username" value="${esc(lg.email)}"><label for="lg-p">Mật khẩu của ${esc(lg.email)}</label><input class="in" id="lg-p" type="password" autocomplete="current-password" required><div class="acts"><button class="btn p">Đăng nhập</button><button class="btn" type="button" id="lg-c2">Nhận mã qua email</button></div>`;
+ if(lg.step==='email')h+=`<label for="lg-e">Email công ty</label><input class="in" id="lg-e" type="text" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="username" value="${esc(em)}" required><p style="font-size:12.5px;margin:6px 0 0">Mã 6 số gửi về email công ty. Mỗi máy chỉ nhập mã 1 lần, sau đó tự nhớ.</p><div class="acts"><button class="btn p">${lg.busy?'Đang gửi mã…':'Gửi mã đăng nhập'}</button></div>`;
  else h+=`<label for="lg-c">Nhập mã 6 số vừa gửi tới ${esc(lg.email)} — nhập đủ 6 số là tự đăng nhập</label><input class="in" id="lg-c" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" required><div class="acts"><button class="btn p">Xác nhận</button><button class="gl" type="button" id="lg-rs">Gửi lại mã</button><button class="gl" type="button" id="lg-em">Đổi email</button></div>`;
  h+=(lg.err?`<div class="ge">${esc(lg.err)}</div>`:'')+(standalone()?'':'<div class="acts" style="margin-top:14px;border-top:1px dashed var(--line);padding-top:12px"><button type="button" class="inst">⬇ Cài app lên máy này</button></div>')+'</form>';g.innerHTML=h;
- $('#gform').onsubmit=e=>{e.preventDefault();lgGo()};if($('#lg-c2'))$('#lg-c2').onclick=lgSend;
- if($('#lg-rs'))$('#lg-rs').onclick=()=>{lg.err='';lgSend()};if($('#lg-em'))$('#lg-em').onclick=()=>{lg.step='email';lg.err='';gate()};
+ $('#gform').onsubmit=e=>{e.preventDefault();lgGo()};
+ if($('#lg-rs'))$('#lg-rs').onclick=()=>{if(lg.busy)return;lg.err='';lgSend()};if($('#lg-em'))$('#lg-em').onclick=()=>{if(lg.busy)return;lg.step='email';lg.err='';gate()};
  const c=$('#lg-c');if(c)c.addEventListener('input',()=>{const v=c.value.replace(/\D/g,'').slice(0,6);if(v!==c.value)c.value=v;if(v.length===6&&!lg.busy)lgGo()});
  const f=g.querySelector('input:not([type=hidden])');if(f)f.focus()}
 /* báo lỗi / trạng thái ngay dưới ô, KHÔNG vẽ lại cả khung (không giật, không mất chữ đang gõ) */
@@ -142,15 +140,14 @@ function lgMsg(t,ok){const g=$('#gform');if(!g)return;let e=g.querySelector('.ge
 function saveTk(d){ls('mmh_tk',{tk:d.token,exp:d.exp,user:d.user,at:Date.now()});ls('mmh_last_email_raw',lg.email)}
 function lgDone(){$('#gate').hidden=true;$('#gate').innerHTML='';load(true)}
 function lgGo(){if(lg.busy)return;lg.err='';
- if(lg.step==='email'){lg.email=cleanEmail($('#lg-e').value);if(!okEmail(lg.email)){lg.err='Vui lòng nhập email công ty.';return gate()}if(hasPw(lg.email)){lg.step='pw';return gate()}return lgSend()}
+ if(lg.step==='email'){lg.email=cleanEmail($('#lg-e').value);if(!okEmail(lg.email)){lg.err='Vui lòng nhập email công ty.';return gate()}return lgSend()}
  lg.busy=true;
- if(lg.step==='pw')return hubPost('rhAuthPw',{email:lg.email,pw:$('#lg-p').value}).then(d=>{lg.busy=false;if(d&&d.ok&&d.token){saveTk(d);setHasPw(lg.email);return lgDone()}if(d&&d.code==='NOPW')return lgSend();lg.err=(d&&d.error)||'Sai mật khẩu.';gate()},()=>{lg.busy=false;lg.err='Không kết nối được máy chủ.';gate()});
  const code=$('#lg-c').value.replace(/\D/g,'');if(code.length!==6){lg.busy=false;return lgMsg('Mã gồm 6 chữ số.')}
  $('#lg-c').readOnly=true;lgMsg('Đang kiểm tra mã…',true);
- hubGet('rhAuthVerify',{email:lg.email,code}).then(d=>{lg.busy=false;if(d&&d.ok&&d.token){saveTk(d);if(d.hasPw)setHasPw(lg.email);return lgDone()}
+ hubGet('rhAuthVerify',{email:lg.email,code}).then(d=>{lg.busy=false;if(d&&d.ok&&d.token){saveTk(d);return lgDone()}
   const c=$('#lg-c');if(c){c.readOnly=false;c.value='';c.focus()}lgMsg(((d&&d.error)||'Mã không đúng.').replace('Bấm "Gửi lại mã"','Bấm "Gửi lại mã" bên trên'))},
   ()=>{lg.busy=false;const c=$('#lg-c');if(c)c.readOnly=false;lgMsg('Không kết nối được máy chủ, thử lại.')})}
-function lgSend(){lg.busy=true;hubGet('rhAuthStart',{email:lg.email}).then(d=>{lg.busy=false;if(d&&(d.ok||d.code==='WAIT')){lg.step='code';lg.err=d.ok?'':(d.error||'')}else lg.err=(d&&d.error)||'Chưa gửi được mã.';gate()},()=>{lg.busy=false;lg.err='Không kết nối được máy chủ.';gate()})}
+function lgSend(){lg.busy=true;if(lg.step==='email')gate();hubGet('rhAuthStart',{email:lg.email}).then(d=>{lg.busy=false;if(d&&(d.ok||d.code==='WAIT')){lg.step='code';lg.err=d.ok?'':(d.error||'')}else lg.err=(d&&d.error)||'Chưa gửi được mã.';gate()},()=>{lg.busy=false;lg.err='Không kết nối được máy chủ.';gate()})}
 
 /* ── dữ liệu ── */
 let D=null,U={mute:{},note:{}},GEN='',AT='',F={tab:'open',cat:'',open:''};

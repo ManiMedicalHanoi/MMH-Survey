@@ -62,6 +62,12 @@
   .stars button { background:none; border:0; padding:4px; cursor:pointer; line-height:0; }
   .stars svg path { fill:#fff; stroke:var(--fld); stroke-width:1.4; }
   .stars button.on svg path { fill:#E8B43A; stroke:#C9962A; }
+  .qimg { margin:4px 0 10px; } .qimg img { display:block; width:100%; height:auto; border-radius:8px; border:1px solid var(--line2); background:#fff; }
+  .qimg figcaption, .cvr figcaption { font-size:13px; color:var(--mut); margin-top:5px; }
+  .opt .oi { width:84px; height:60px; object-fit:cover; border-radius:6px; flex:none; border:1px solid var(--line2); }
+  .opt.im { align-items:center; padding:8px 10px; }
+  .cvr { margin:6px 0 14px; } .cvr img { display:block; width:100%; height:auto; border-radius:8px; }
+  .cvr .tg { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .cvr .tg span { font-size:13px; font-weight:600; color:var(--ink); padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:var(--soft); }
   .grow { padding:10px 0; border-top:1px solid var(--line2); }
   .grow:first-of-type { border-top:0; }
   .grow .rl { font-size:15px; margin-bottom:6px; }
@@ -181,13 +187,28 @@
     if (/^s\d+$/.test(st)) return section(m, +st.slice(1));
     S.step = 'cover'; render();
   }
+  function coverHtml() {
+    var c = SV.cover; if (!c || !c.img) return '';
+    return '<figure class="cvr" style="margin-left:0;margin-right:0"><img src="' + esc(c.img) + '" alt="' + esc(c.cap || '') + '">' + (c.cap ? '<figcaption>' + esc(c.cap) + '</figcaption>' : '') +
+      (c.tags && c.tags.length ? '<div class="tg">' + c.tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') + '</figure>';
+  }
+  /* câu lưới rowsFrom (v1.4): chỉ hỏi các hàng đã chọn ở câu chọn nhiều trước */
+  function gRows(q) { if (!q.rowsFrom) return q.rows.map(function (r, i) { return i; }); var pk = [].concat(S.A[q.rowsFrom] || []); return q.rows.map(function (r, i) { return pk.indexOf(r) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; }); }
+  function qImg(q) { return q.img ? '<figure class="qimg" style="margin-left:0;margin-right:0"><img src="' + esc(q.img) + '" alt="' + esc(q.imgCap || '') + '" loading="lazy">' + (q.imgCap ? '<figcaption>' + esc(q.imgCap) + '</figcaption>' : '') + '</figure>' : ''; }
+  function refreshDeps(src) {
+    SV.sections.forEach(function (s) { s.questions.forEach(function (q) {
+      if (q.rowsFrom !== src.id) return; var b = $('q-' + q.id); if (!b) return;
+      var g = S.A[q.id]; if (g) { var keep = gRows(q); Object.keys(g).forEach(function (k) { if (keep.indexOf(+k) < 0) delete g[k]; }); }
+      var t = document.createElement('div'); t.innerHTML = qHtml(q); b.replaceWith(t.firstChild); wire(q);
+    }); });
+  }
   function cover(m) {
     var nq = SV.nq || 0, ev = SV.event && SV.event.name ? SV.event.name + (SV.event.date ? ' · ' + SV.event.date.split('-').reverse().join('/') : '') : '', c = SV.consent;
     if (SV.open === false) {
       m.innerHTML = '<h1>' + esc(SV.title) + '</h1><div class="note">Khảo sát đã đóng. Cảm ơn Quý bác sĩ đã quan tâm.</div>'; foot(false); return;
     }
     m.innerHTML = '<p class="eyebrow">Khảo sát dành cho Quý bác sĩ' + (SV.grp === 'Dental' ? ' nha khoa' : SV.grp === 'Surgical' ? ' nhãn khoa' : '') + '</p>' +
-      '<h1>' + esc(SV.title) + '</h1>' + (SV.intro ? '<p class="lead">' + esc(SV.intro) + '</p>' : '') +
+      '<h1>' + esc(SV.title) + '</h1>' + coverHtml() + (SV.intro ? '<p class="lead">' + esc(SV.intro) + '</p>' : '') +
       '<div class="facts">' + (nq ? '<span><b>' + nq + '</b> câu hỏi</span>' : '') + (SV.minutes ? '<span>Khoảng <b>' + SV.minutes + ' phút</b></span>' : '') +
       (ev ? '<span>' + esc(ev) + '</span>' : '') + '</div>' +
       '<details class="pv"><summary>' + esc(c.title.charAt(0) + c.title.slice(1).toLowerCase()) + '</summary><div class="pre">' + esc(c.text) + '</div></details>' +
@@ -265,13 +286,14 @@
   }
   function qHtml(q) {
     if (q.t === 'header') return '<div class="hd"><h2>' + esc(q.q) + '</h2>' + (q.help ? '<p class="hp">' + esc(q.help) + '</p>' : '') + '</div>';
+    if ((q.t === 'grid' || q.t === 'checkgrid') && q.rowsFrom && !gRows(q).length) return '<div class="q" id="q-' + esc(q.id) + '" hidden></div>';
     var v = S.A[q.id], h = '<div class="q" id="q-' + esc(q.id) + '"><div class="n">Câu ' + NUM[q.id] + '</div><p class="t">' + esc(q.q) + (q.required ? ' <i>*</i>' : '') + '</p>' +
-      (q.help ? '<p class="hp">' + esc(q.help) + '</p>' : '') + (q.t === 'checkbox' && q.max ? '<p class="hp">Chọn tối đa ' + q.max + ' ý.</p>' : '');
+      (q.help ? '<p class="hp">' + esc(q.help) + '</p>' : '') + (q.t === 'checkbox' && q.max ? '<p class="hp">Chọn tối đa ' + q.max + ' ý.</p>' : '') + qImg(q);
     if (q.t === 'radio' || q.t === 'checkbox' || q.t === 'list') {
       var multi = q.t === 'checkbox', arr = multi ? (v || []) : [v], oth = othVal(q, v);
       h += q.options.map(function (o, i) {
         var on = arr.indexOf(o.v) >= 0;
-        return '<label class="opt' + (on ? ' on' : '') + '"><input type="' + (multi ? 'checkbox' : 'radio') + '" name="r-' + esc(q.id) + '" data-i="' + i + '"' + (on ? ' checked' : '') + '><span class="ot">' + esc(o.v) + '</span></label>';
+        return '<label class="opt' + (on ? ' on' : '') + (o.img ? ' im' : '') + '"><input type="' + (multi ? 'checkbox' : 'radio') + '" name="r-' + esc(q.id) + '" data-i="' + i + '"' + (on ? ' checked' : '') + '>' + (o.img ? '<img class="oi" src="' + esc(o.img) + '" alt="" loading="lazy">' : '') + '<span class="ot">' + esc(o.v) + '</span></label>';
       }).join('');
       if (q.other) h += '<label class="opt' + (oth != null ? ' on' : '') + '"><input type="' + (multi ? 'checkbox' : 'radio') + '" name="r-' + esc(q.id) + '" data-i="o"' + (oth != null ? ' checked' : '') + '><span class="ot">Khác<input type="text" data-oth="1" value="' + esc(oth || '') + '" placeholder="Ghi rõ"></span></label>';
     } else if (q.t === 'scale') {
@@ -279,7 +301,9 @@
       if (q.lowLabel || q.highLabel) h += '<div class="scl"><span>' + esc(q.lowLabel) + '</span><span>' + esc(q.highLabel) + '</span></div>';
     } else if (q.t === 'grid' || q.t === 'checkgrid') {
       var g = v || {};
+      var gr = gRows(q);
       h += q.rows.map(function (r, ri) {
+        if (gr.indexOf(ri) < 0) return '';
         var cur = g[ri] == null ? [] : [].concat(g[ri]);
         return '<div class="grow"><div class="rl">' + esc(r) + '</div><div class="chips">' + q.cols.map(function (c) { return '<button type="button" class="chip' + (cur.indexOf(c) >= 0 ? ' on' : '') + '" data-r="' + ri + '" data-c="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>';
       }).join('');
@@ -309,6 +333,7 @@
         ins.forEach(function (x) { x.closest('.opt').classList.toggle('on', x.checked); if (!x.checked) return; if (x.dataset.i === 'o') out.push('Khác: ' + (ot.value.trim())); else out.push(q.options[+x.dataset.i].v); });
         if (multi && q.max && out.length > q.max) return false;
         S.A[q.id] = multi ? out : (out[0] == null ? null : out[0]); save(); clear();
+        if (multi) refreshDeps(q);
         if (!multi && out[0] != null && !/^Khác: /.test(out[0])) advance(q);
         var st = S.step; if (/^s\d+$/.test(st)) { var last = nextOf(+st.slice(1)) === 'submit'; $('nx').textContent = last ? 'Gửi khảo sát' : 'Tiếp tục'; setProg(); }
         return true;
@@ -344,7 +369,7 @@
   }
   function answered(q) {
     var v = S.A[q.id];
-    if (q.t === 'grid' || q.t === 'checkgrid') { if (!v) return false; for (var i = 0; i < q.rows.length; i++) if (v[i] == null || (Array.isArray(v[i]) && !v[i].length)) return false; return true; }
+    if (q.t === 'grid' || q.t === 'checkgrid') { var gr = gRows(q); if (!gr.length) return true; if (!v) return false; for (var j = 0; j < gr.length; j++) { var i = gr[j]; if (v[i] == null || (Array.isArray(v[i]) && !v[i].length)) return false; } return true; }
     if (q.t === 'checkbox') return !!(v && v.length) && v.every(function (x) { return x !== 'Khác: '; });
     if (q.t === 'phone') return phoneOk(v);
     if (q.t === 'number') return numOk(q, v);

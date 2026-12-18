@@ -285,7 +285,7 @@
     foot(true, last ? 'Gửi khảo sát' : 'Tiếp tục');
   }
   function qHtml(q) {
-    if (q.t === 'header') return '<div class="hd"><h2>' + esc(q.q) + '</h2>' + (q.help ? '<p class="hp">' + esc(q.help) + '</p>' : '') + '</div>';
+    if (q.t === 'header') return '<div class="hd"><h2>' + esc(q.q) + '</h2>' + (q.help ? '<p class="hp">' + esc(q.help) + '</p>' : '') + qImg(q) + '</div>';
     if ((q.t === 'grid' || q.t === 'checkgrid') && q.rowsFrom && !gRows(q).length) return '<div class="q" id="q-' + esc(q.id) + '" hidden></div>';
     var v = S.A[q.id], h = '<div class="q" id="q-' + esc(q.id) + '"><div class="n">Câu ' + NUM[q.id] + '</div><p class="t">' + esc(q.q) + (q.required ? ' <i>*</i>' : '') + '</p>' +
       (q.help ? '<p class="hp">' + esc(q.help) + '</p>' : '') + (q.t === 'checkbox' && q.max ? '<p class="hp">Chọn tối đa ' + q.max + ' ý.</p>' : '') + qImg(q);
